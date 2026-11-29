@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <charconv>
 #include <chrono>
 #include <flatter/data/matrix.h>
 #include <flatter/data/lattice.h>
@@ -6,6 +8,7 @@
 #include <iostream>
 #include <cassert>
 #include <fstream>
+#include <omp.h>
 #include <vector>
 #include <sstream>
 #include <string.h>
@@ -14,13 +17,14 @@
 #include <flatter/flatter.h>
 
 void print_help() {
-  std::cout << "Usage: flatter [-h] [-v] [-alpha ALPHA | -rhf RHF | -delta DELTA] [-logcond LOGCOND] [INFILE [OUTFILE]]" << std::endl;
+  std::cout << "Usage: flatter [-h] [-v] [-threads N] [-alpha ALPHA | -rhf RHF | -delta DELTA] [-logcond LOGCOND] [INFILE [OUTFILE]]" << std::endl;
   std::cout << "\tINFILE -\tinput lattice (FPLLL format). Defaults to STDIN" << std::endl;
   std::cout << "\tOUTFILE -\toutput lattice (FPLLL format). Defaults to STDOUT" << std::endl;
   std::cout << "\t-h -\thelp message." << std::endl;
   std::cout << "\t-v -\tverbose output." << std::endl;
   std::cout << "\t-q -\tdo not output lattice." << std::endl;
   std::cout << "\t-p -\toutput profiles." << std::endl;
+  std::cout << "\t-threads N -\tlimit OpenMP to at most N threads." << std::endl;
   std::cout << "\tReduction quality - up to one of the following. Default to RHF 1.0219" << std::endl;
   std::cout << "\t\t-alpha ALPHA -\tReduce to given parameter alpha" << std::endl;
   std::cout << "\t\t-rhf RHF -\tReduce analogous to given root hermite factor" << std::endl;
@@ -36,6 +40,7 @@ bool quiet = false;
 bool red_quality_set = false;
 bool logcond_set = false;
 bool show_profile = false;
+int thread_limit = 0;
 double alpha = 0.0;
 double logcond = 0.0;
 
@@ -61,6 +66,17 @@ bool parse_args(int argc, char** argv) {
       quiet = true;
     } else if (strcmp(arg, "-p") == 0) {
       show_profile = true;
+    } else if (strcmp(arg, "-threads") == 0) {
+      if (thread_limit != 0 || arg_ind + 1 >= argc) {
+        return false;
+      }
+      const char* value = argv[++arg_ind];
+      const char* end = value + strlen(value);
+      const auto result = std::from_chars(value, end, thread_limit);
+      if (result.ec != std::errc{} || result.ptr != end || thread_limit < 1) {
+        std::cerr << "-threads requires a positive integer" << std::endl;
+        return false;
+      }
     } else if (strcmp(arg, "-alpha") == 0) {
       if (red_quality_set || arg_ind + 1 >= argc) {
         return false;
@@ -198,6 +214,9 @@ int main(int argc, char** argv) {
   }
 
 
+  if (thread_limit > 0) {
+    omp_set_num_threads(std::min(thread_limit, omp_get_max_threads()));
+  }
   flatter::initialize();
 
   flatter::Matrix U(

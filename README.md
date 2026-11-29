@@ -8,13 +8,14 @@ flatter is a library for performing (f)ast (lat)tice (r)eduction of integer latt
 # Usage #
 ```
 $ flatter -h
-Usage: flatter [-h] [-v] [-alpha ALPHA | -rhf RHF | -delta DELTA] [-logcond LOGCOND] [INFILE [OUTFILE]]
+Usage: flatter [-h] [-v] [-threads N] [-alpha ALPHA | -rhf RHF | -delta DELTA] [-logcond LOGCOND] [INFILE [OUTFILE]]
 	INFILE -	input lattice (FPLLL format). Defaults to STDIN
 	OUTFILE -	output lattice (FPLLL format). Defaults to STDOUT
 	-h -	help message.
 	-v -	verbose output.
 	-q -	do not output lattice.
 	-p -	output profiles.
+	-threads N -	limit OpenMP to at most N threads.
 	Reduction quality - up to one of the following. Default to RHF 1.0219
 		-alpha ALPHA -	Reduce to given parameter alpha
 		-rhf RHF -	Reduce analogous to given root hermite factor
